@@ -1,0 +1,11 @@
+contract = 1
+id = "notebooks"
+name = "Notebooks"
+description = "JupyterLab and ipykernel in the dev group, plus one example notebook with no saved outputs and a test that checks its structure."
+version = "1.0.0"
+status = "stable"
+compatible_profiles = ["project"]
+paths = ["notebooks/01-ds-explore-synthetic-data.ipynb", "tests/test_notebook.py"]
+
+[dependency_groups]
+dev = ["ipykernel>=7.4", "jupyterlab>=4.6"]

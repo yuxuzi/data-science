@@ -1,0 +1,5 @@
+# Data is generated or placed by hand, never committed. Keep the folders, not their contents.
+*
+!*/
+!.gitignore
+!.gitkeep

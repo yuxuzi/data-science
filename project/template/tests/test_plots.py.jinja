@@ -1,0 +1,19 @@
+"""Tests for the overview figure."""
+
+from pathlib import Path
+
+from {{ package_name }}.config import FEATURE_COLUMNS, FEATURES_NAME, ID_COLUMN, TARGET
+from {{ package_name }}.dataset import make_synthetic_dataset
+from {{ package_name }}.features import add_features, clean
+from {{ package_name }}.plots import plot_overview
+
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def test_plot_overview_writes_png(tmp_path: Path) -> None:
+    processed = tmp_path / "processed"
+    processed.mkdir()
+    frame = add_features(clean(make_synthetic_dataset(n_rows=60)))
+    frame[[ID_COLUMN, *FEATURE_COLUMNS, TARGET]].to_csv(processed / FEATURES_NAME, index=False)
+    path = plot_overview(processed_dir=processed, figures_dir=tmp_path / "figures")
+    assert path.read_bytes().startswith(PNG_SIGNATURE)

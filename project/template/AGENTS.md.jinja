@@ -1,0 +1,53 @@
+# AGENTS.md
+
+Guidance for coding agents working in `{{ project_name }}`. `CLAUDE.md` imports this file.
+
+## Project
+
+{{ description.rstrip('.') }}. A typed Python {{ python_version }}+ package (`{{ package_name }}`) with a Typer CLI, one command per step of a cookiecutter-data-science style workflow. `uv` is the only required tool: never use pip, virtualenv activation, or make.
+
+## Commands
+
+- Install or refresh the environment: `uv sync`
+- Test: `uv run pytest`
+- Lint: `uv run ruff check .`
+- Format: `uv run ruff format .` (check only: `uv run ruff format --check .`)
+- Type-check: `uv run mypy {{ package_name }} tests`
+- Run the steps: `uv run {{ package_name }} make-dataset`, `build-features`, `train`, `predict`, `plots`
+- Show the CLI: `uv run {{ package_name }} --help`
+- One-off tools without installing them: `uvx <tool>`
+
+## Layout
+
+- `data/raw/` generated; `data/interim/` cleaned; `data/processed/` features and predictions; `data/external/` placed by hand. The `data/` contents are git-ignored; only the folders are kept.
+- `models/` the saved model; `reports/` metrics and figures; `references/` documents.
+- `{{ package_name }}/config.py` paths and constants; `dataset.py` makes the synthetic raw table; `features.py` cleans and builds features; `plots.py` draws figures.
+- `{{ package_name }}/modeling/train.py` and `predict.py` fit and score the model.
+- `{{ package_name }}/cli.py` is a thin Typer layer that calls the functions above.
+{%- if 'notebooks' in components %}
+- `notebooks/` example notebooks named `NN-initials-short-description.ipynb`; see `notebooks/README.md`.
+{%- endif %}
+
+## Conventions
+
+- Type-annotate everything; mypy runs in strict mode and must stay clean.
+- Ruff owns formatting and import order; do not hand-format.
+- Never edit files in `data/raw/` by hand; change `dataset.py` and regenerate instead.
+- Keep the steps as functions that take paths; the CLI only parses arguments and reports errors.
+- Add runtime dependencies with `uv add <package>` and tools with `uv add --dev <package>`; never edit `uv.lock` by hand.
+{%- if 'notebooks' in components %}
+- Clear notebook outputs before committing a notebook.
+{%- endif %}
+
+## Testing
+
+- Add or update tests with every behavior change, including the failure path.
+- Tests run offline on synthetic data written to `tmp_path`; they must not write into `data/` or `models/`.
+- Before reporting work as done, run the test, lint, format, and type-check commands above and report the real results.
+
+## Safety
+
+- Never read, print, or commit `.env` files, tokens, or other secrets.
+- Do not load pickled or joblib model files you did not produce or cannot trust.
+- Do not change dependency version bounds without asking first.
+- Prefer small, reviewable diffs; explain any change that touches more than one module.

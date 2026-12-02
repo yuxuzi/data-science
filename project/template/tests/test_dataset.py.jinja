@@ -1,0 +1,26 @@
+"""Tests for the synthetic raw dataset."""
+
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from {{ package_name }}.dataset import make_dataset, make_synthetic_dataset
+
+
+def test_synthetic_dataset_is_seeded_and_has_both_classes() -> None:
+    first = make_synthetic_dataset(n_rows=60, seed=1)
+    second = make_synthetic_dataset(n_rows=60, seed=1)
+    assert first.equals(second)
+    assert set(first["churned"].unique()) == {0, 1}
+
+
+def test_synthetic_dataset_rejects_too_few_rows() -> None:
+    with pytest.raises(ValueError, match="at least 10"):
+        make_synthetic_dataset(n_rows=5)
+
+
+def test_make_dataset_writes_csv(tmp_path: Path) -> None:
+    path = make_dataset(output=tmp_path / "raw" / "data.csv", n_rows=30)
+    assert path.exists()
+    assert len(pd.read_csv(path)) == 30

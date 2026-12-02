@@ -1,0 +1,61 @@
+"""Tests for training and prediction on synthetic features."""
+
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from {{ package_name }}.config import FEATURE_COLUMNS, FEATURES_NAME, ID_COLUMN, TARGET
+from {{ package_name }}.dataset import make_synthetic_dataset
+from {{ package_name }}.features import add_features, clean
+from {{ package_name }}.modeling.predict import predict
+from {{ package_name }}.modeling.train import train
+
+
+def _write_features(processed: Path, labels_all_zero: bool = False) -> None:
+    frame = add_features(clean(make_synthetic_dataset(n_rows=80)))
+    if labels_all_zero:
+        frame[TARGET] = 0
+    processed.mkdir(parents=True, exist_ok=True)
+    frame[[ID_COLUMN, *FEATURE_COLUMNS, TARGET]].to_csv(processed / FEATURES_NAME, index=False)
+
+
+def test_train_saves_model_and_metrics(tmp_path: Path) -> None:
+    processed = tmp_path / "processed"
+    _write_features(processed)
+    result = train(
+        processed_dir=processed, models_dir=tmp_path / "models", reports_dir=tmp_path / "reports"
+    )
+    assert 0.0 <= result.accuracy <= 1.0
+    assert 0.0 <= result.roc_auc <= 1.0
+    assert result.model_path.exists()
+    assert (tmp_path / "reports" / "metrics.json").exists()
+
+
+def test_train_rejects_a_single_class(tmp_path: Path) -> None:
+    processed = tmp_path / "processed"
+    _write_features(processed, labels_all_zero=True)
+    with pytest.raises(ValueError, match="both churned and retained"):
+        train(
+            processed_dir=processed,
+            models_dir=tmp_path / "models",
+            reports_dir=tmp_path / "reports",
+        )
+
+
+def test_predict_writes_probabilities_in_range(tmp_path: Path) -> None:
+    processed = tmp_path / "processed"
+    _write_features(processed)
+    train(processed_dir=processed, models_dir=tmp_path / "models", reports_dir=tmp_path / "reports")
+    path = predict(processed_dir=processed, models_dir=tmp_path / "models")
+    output = pd.read_csv(path)
+    assert len(output) == 80
+    assert output["churn_probability"].between(0.0, 1.0).all()
+    assert set(output["predicted_churn"].unique()) <= {0, 1}
+
+
+def test_predict_without_a_model_says_to_train(tmp_path: Path) -> None:
+    processed = tmp_path / "processed"
+    _write_features(processed)
+    with pytest.raises(FileNotFoundError, match="train"):
+        predict(processed_dir=processed, models_dir=tmp_path / "empty")

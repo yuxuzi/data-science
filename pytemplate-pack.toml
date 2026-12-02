@@ -1,0 +1,7 @@
+contract = 1
+id = "data-science"
+name = "Data science projects"
+description = "A cookiecutter-data-science layout with staged data folders and a typed Python package: one Typer command per step, pandas and scikit-learn on a synthetic dataset, and offline tests."
+version = "1.0.0"
+categories = ["data", "ai"]
+keywords = ["data-science", "pandas", "scikit-learn", "typer", "ml", "notebooks", "pipeline", "typed", "uv", "cookiecutter"]

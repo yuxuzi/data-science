@@ -1,0 +1,20 @@
+# Byte-compiled and cache files
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Secrets and local settings
+.env
+
+# Trained models and generated figures are rebuilt by the steps; keep the folders only
+models/*
+!models/.gitkeep
+reports/figures/*
+!reports/figures/.gitkeep
+reports/metrics.json

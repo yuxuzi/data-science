@@ -1,0 +1,53 @@
+"""Tests for cleaning and feature building."""
+
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from {{ package_name }}.config import FEATURE_COLUMNS, ID_COLUMN, TARGET
+from {{ package_name }}.dataset import make_dataset
+from {{ package_name }}.features import add_features, build_features, clean
+
+
+def test_clean_drops_incomplete_duplicate_and_impossible_rows() -> None:
+    raw = pd.DataFrame(
+        {
+            ID_COLUMN: [1, 2, 3, 3, 4, 5],
+            "tenure_months": [12, 6, 6, 6, 0, 3],
+            "monthly_spend": [50.0, None, 40.0, 41.0, 30.0, -1.0],
+            "support_calls": [0, 1, 1, 1, 2, 0],
+            TARGET: [0, 1, 0, 0, 1, 1],
+        }
+    )
+    cleaned = clean(raw)
+    assert list(cleaned[ID_COLUMN]) == [1, 3]
+
+
+def test_clean_rejects_missing_column() -> None:
+    raw = pd.DataFrame({ID_COLUMN: [1], "tenure_months": [3], "monthly_spend": [5.0], TARGET: [0]})
+    with pytest.raises(ValueError, match="support_calls"):
+        clean(raw)
+
+
+def test_add_features_divides_spend_by_tenure() -> None:
+    frame = pd.DataFrame({"tenure_months": [12], "monthly_spend": [60.0]})
+    assert add_features(frame)["spend_per_tenure"].iloc[0] == pytest.approx(5.0)
+
+
+def test_build_features_writes_interim_and_processed(tmp_path: Path) -> None:
+    raw = make_dataset(output=tmp_path / "raw.csv", n_rows=50)
+    output = build_features(
+        raw_path=raw, interim_dir=tmp_path / "interim", processed_dir=tmp_path / "processed"
+    )
+    assert (tmp_path / "interim" / "clean.csv").exists()
+    features = pd.read_csv(output)
+    assert list(features.columns) == [ID_COLUMN, *FEATURE_COLUMNS, TARGET]
+    assert len(features) == 50
+
+
+def test_build_features_fails_on_missing_raw_file(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        build_features(
+            raw_path=tmp_path / "missing.csv", interim_dir=tmp_path, processed_dir=tmp_path
+        )

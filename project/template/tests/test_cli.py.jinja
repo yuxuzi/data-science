@@ -1,0 +1,54 @@
+"""Tests for the command-line interface, run on temporary folders."""
+
+from pathlib import Path
+
+from typer.testing import CliRunner
+
+from {{ package_name }}.cli import app
+
+runner = CliRunner()
+
+
+def test_every_step_runs_in_order(tmp_path: Path) -> None:
+    raw = tmp_path / "raw.csv"
+    interim = tmp_path / "interim"
+    processed = tmp_path / "processed"
+    models = tmp_path / "models"
+    reports = tmp_path / "reports"
+    figures = tmp_path / "figures"
+    steps = [
+        ["make-dataset", "--output", str(raw), "--rows", "60"],
+        [
+            "build-features",
+            "--raw",
+            str(raw),
+            "--interim-dir",
+            str(interim),
+            "--processed-dir",
+            str(processed),
+        ],
+        [
+            "train",
+            "--processed-dir",
+            str(processed),
+            "--models-dir",
+            str(models),
+            "--reports-dir",
+            str(reports),
+        ],
+        ["predict", "--processed-dir", str(processed), "--models-dir", str(models)],
+        ["plots", "--processed-dir", str(processed), "--figures-dir", str(figures)],
+    ]
+    for step in steps:
+        result = runner.invoke(app, step)
+        assert result.exit_code == 0, result.output
+    assert (processed / "predictions.csv").exists()
+    assert (figures / "churn_overview.png").exists()
+
+
+def test_predict_without_training_exits_with_error(tmp_path: Path) -> None:
+    result = runner.invoke(
+        app, ["predict", "--processed-dir", str(tmp_path), "--models-dir", str(tmp_path / "none")]
+    )
+    assert result.exit_code == 1
+    assert "train" in result.output
